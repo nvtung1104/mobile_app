@@ -1,6 +1,7 @@
 enum QuestionType {
   addition,      // Phép cộng - A+B=?
   subtraction,   // Phép trừ - A-B=?
+  mixed,         // Cộng VÀ trừ ngẫu nhiên
   multiplication,// Phép nhân - A×B=?
   division,      // Phép chia - A÷B=?
   missingNumber, // Tìm số thiếu - 4, 5, ?, 7
@@ -42,6 +43,8 @@ class Question {
         return '+';
       case QuestionType.subtraction:
         return '-';
+      case QuestionType.mixed:
+        return '+'; // mixed sẽ được resolve thành addition hoặc subtraction
       case QuestionType.multiplication:
         return '×';
       case QuestionType.division:

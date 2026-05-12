@@ -275,34 +275,37 @@ class _DubbingScreenState extends State<DubbingScreen> {
   // ─── Màn hình chính sau khi có quyền ─────────────────────────────────────
 
   Widget _buildDubbingContent() {
-    return Center(
+    final isLandscape =
+        MediaQuery.of(context).orientation == Orientation.landscape;
+    return SingleChildScrollView(
+      padding: EdgeInsets.all(isLandscape ? 16 : 24),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Text('🎙️', style: TextStyle(fontSize: 80)),
-          const SizedBox(height: 20),
+          SizedBox(height: isLandscape ? 8 : 20),
+          Text('🎙️', style: TextStyle(fontSize: isLandscape ? 50 : 80)),
+          SizedBox(height: isLandscape ? 12 : 20),
           Text(
             'Lồng tiếng',
             style: TextStyle(
-              fontSize: 28,
+              fontSize: isLandscape ? 22 : 28,
               fontWeight: FontWeight.bold,
               color: Colors.grey[800],
             ),
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: isLandscape ? 8 : 12),
           Text(
             'Tính năng đang được phát triển\nSẽ ra mắt sớm! 🚀',
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 16,
+              fontSize: isLandscape ? 13 : 16,
               color: Colors.grey[500],
               height: 1.5,
             ),
           ),
-          const SizedBox(height: 32),
+          SizedBox(height: isLandscape ? 16 : 32),
           Container(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
             decoration: BoxDecoration(
               color: Colors.green[50],
               borderRadius: BorderRadius.circular(20),
@@ -323,6 +326,7 @@ class _DubbingScreenState extends State<DubbingScreen> {
               ],
             ),
           ),
+          SizedBox(height: isLandscape ? 8 : 0),
         ],
       ),
     );

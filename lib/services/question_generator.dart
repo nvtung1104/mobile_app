@@ -25,10 +25,15 @@ class QuestionGenerator {
   Question _generateQuestionForLevel(Level level) {
     int num1, num2, answer;
     QuestionType type;
-    int? hiddenPosition; // 0 = num1, 1 = num2, 2 = answer
+    int? hiddenPosition;
     
-    // Randomly choose addition or subtraction
-    bool isAddition = _random.nextBool();
+    // ✅ mixed = random cộng hoặc trừ, addition = chỉ cộng, subtraction = chỉ trừ
+    bool isAddition;
+    if (level.questionType == QuestionType.mixed) {
+      isAddition = _random.nextBool();
+    } else {
+      isAddition = level.questionType == QuestionType.addition;
+    }
     type = isAddition ? QuestionType.addition : QuestionType.subtraction;
     
     if (isAddition) {
@@ -36,12 +41,30 @@ class QuestionGenerator {
       num1 = _random.nextInt(level.maxNumber - level.minNumber + 1) + level.minNumber;
       num2 = _random.nextInt(level.maxNumber - level.minNumber + 1) + level.minNumber;
       
-      // For level 8 (no carry), ensure no carry
-      if (!level.withCarry && level.minNumber >= 20) {
-        // Adjust to avoid carry
-        int sum = (num1 % 10) + (num2 % 10);
-        if (sum >= 10) {
-          num2 = _random.nextInt(10 - (num1 % 10));
+      // withCarry == false: đảm bảo không nhớ (units digit sum < 10)
+      if (level.withCarry == false && level.minNumber >= 20) {
+        int attempts = 0;
+        while ((num1 % 10) + (num2 % 10) >= 10 && attempts < 50) {
+          num2 = _random.nextInt(level.maxNumber - level.minNumber + 1) + level.minNumber;
+          attempts++;
+        }
+        // Nếu vẫn carry, force num2 units digit
+        if ((num1 % 10) + (num2 % 10) >= 10) {
+          num2 = (num2 ~/ 10) * 10 + _random.nextInt(10 - (num1 % 10));
+        }
+      }
+      
+      // withCarry == true: đảm bảo có nhớ (units digit sum >= 10)
+      if (level.withCarry == true && level.minNumber >= 20) {
+        int attempts = 0;
+        while ((num1 % 10) + (num2 % 10) < 10 && attempts < 50) {
+          num2 = _random.nextInt(level.maxNumber - level.minNumber + 1) + level.minNumber;
+          attempts++;
+        }
+        // Nếu vẫn không carry, force
+        if ((num1 % 10) + (num2 % 10) < 10) {
+          int needed = 10 - (num1 % 10) + _random.nextInt(9);
+          num2 = (num2 ~/ 10) * 10 + needed.clamp(0, 9);
         }
       }
       
@@ -49,22 +72,46 @@ class QuestionGenerator {
     } else {
       // Subtraction
       num1 = _random.nextInt(level.maxNumber - level.minNumber + 1) + level.minNumber;
-      num2 = _random.nextInt(num1 - level.minNumber + 1) + level.minNumber;
+      num2 = _random.nextInt(level.maxNumber - level.minNumber + 1) + level.minNumber;
       if (num2 > num1) {
-        int temp = num1;
-        num1 = num2;
-        num2 = temp;
+        int temp = num1; num1 = num2; num2 = temp;
       }
+      if (num1 == num2) num1 = num2 + 1; // tránh 0
+      
+      // withCarry == false: đảm bảo không mượn (units digit num1 >= units digit num2)
+      if (level.withCarry == false && level.minNumber >= 20) {
+        int attempts = 0;
+        while ((num1 % 10) < (num2 % 10) && attempts < 50) {
+          num2 = _random.nextInt(num1 - level.minNumber + 1) + level.minNumber;
+          attempts++;
+        }
+      }
+      
+      // withCarry == true: đảm bảo có mượn (units digit num1 < units digit num2)
+      if (level.withCarry == true && level.minNumber >= 20) {
+        int attempts = 0;
+        while ((num1 % 10) >= (num2 % 10) && attempts < 50) {
+          num2 = _random.nextInt(num1 - level.minNumber + 1) + level.minNumber;
+          attempts++;
+        }
+      }
+      
       answer = num1 - num2;
     }
     
-    // For levels with hidden number, randomly choose position
+    // ✅ Chọn vị trí ẩn số
     if (level.includeHiddenNumber) {
-      hiddenPosition = _random.nextInt(3); // 0, 1, or 2
+      // Random ẩn num1, num2, hoặc answer
+      hiddenPosition = _random.nextInt(3);
     }
+    // Nếu không includeHiddenNumber → hiddenPosition = null → answer hidden (mặc định trong equation)
+    
+    final correctAnswer = hiddenPosition == 0 ? num1
+        : hiddenPosition == 1 ? num2
+        : answer;
     
     List<int> options = _generateOptionsInRange(
-      hiddenPosition == 0 ? num1 : (hiddenPosition == 1 ? num2 : answer),
+      correctAnswer,
       level.minNumber,
       level.maxNumber,
     );
@@ -73,7 +120,7 @@ class QuestionGenerator {
       num1: num1,
       num2: num2,
       type: type,
-      correctAnswer: hiddenPosition == 0 ? num1 : (hiddenPosition == 1 ? num2 : answer),
+      correctAnswer: correctAnswer,
       options: options,
       hiddenPosition: hiddenPosition,
     );

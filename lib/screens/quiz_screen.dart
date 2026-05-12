@@ -393,26 +393,29 @@ class _QuizScreenState extends State<QuizScreen> {
                         ),
                       ),
 
-                      // Phải: hints icon
+                      // Phải: hints icon (ẩn từ level 7+)
                       Expanded(
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.end,
                           children: [
-                            GestureDetector(
-                              onTap: () => setState(() => hintsOn = !hintsOn),
-                              child: Container(
-                                padding: EdgeInsets.all(padding * 0.8),
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    colors: hintsOn
-                                        ? [Colors.pink[300]!, Colors.orange[300]!]
-                                        : [Colors.grey[400]!, Colors.grey[500]!],
+                            // ✅ Chỉ hiện hints cho level 1-6
+                            if (!widget.level.id.startsWith('level_') ||
+                                int.tryParse(widget.level.id.replaceAll('level_', ''))! <= 6)
+                              GestureDetector(
+                                onTap: () => setState(() => hintsOn = !hintsOn),
+                                child: Container(
+                                  padding: EdgeInsets.all(padding * 0.8),
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: hintsOn
+                                          ? [Colors.pink[300]!, Colors.orange[300]!]
+                                          : [Colors.grey[400]!, Colors.grey[500]!],
+                                    ),
+                                    shape: BoxShape.circle,
                                   ),
-                                  shape: BoxShape.circle,
+                                  child: Icon(Icons.lightbulb, color: Colors.white, size: iconSize),
                                 ),
-                                child: Icon(Icons.lightbulb, color: Colors.white, size: iconSize),
                               ),
-                            ),
                           ],
                         ),
                       ),
@@ -605,7 +608,6 @@ class _QuizScreenState extends State<QuizScreen> {
       adjustedEmojiSize = emojiSize * 0.85;
     }
     
-    // Adjust spacing
     double spacing = maxCount > 20 ? 2 : 3;
     
     return SingleChildScrollView(
@@ -613,7 +615,7 @@ class _QuizScreenState extends State<QuizScreen> {
         mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: [
-          // First number hints
+          // ✅ Box num1
           Container(
             padding: EdgeInsets.all(padding * 0.6),
             decoration: BoxDecoration(
@@ -635,6 +637,7 @@ class _QuizScreenState extends State<QuizScreen> {
             ),
           ),
           SizedBox(height: padding * 0.3),
+          // ✅ Operator
           Text(
             currentQ.type == QuestionType.addition ? '+' : '-',
             style: TextStyle(
@@ -644,7 +647,7 @@ class _QuizScreenState extends State<QuizScreen> {
             ),
           ),
           SizedBox(height: padding * 0.3),
-          // Second number hints
+          // ✅ Box num2
           Container(
             padding: EdgeInsets.all(padding * 0.6),
             decoration: BoxDecoration(
@@ -658,6 +661,40 @@ class _QuizScreenState extends State<QuizScreen> {
               alignment: WrapAlignment.center,
               children: List.generate(
                 currentQ.num2,
+                (index) => LottieEmojiWidget(
+                  lottiePath: randomEmoji,
+                  size: adjustedEmojiSize,
+                ),
+              ),
+            ),
+          ),
+          SizedBox(height: padding * 0.3),
+          // ✅ Dấu = và answer box
+          Text(
+            '=',
+            style: TextStyle(
+              fontSize: adjustedEmojiSize * 1.2,
+              color: Colors.blue,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          SizedBox(height: padding * 0.3),
+          // ✅ Answer box — hiển thị kết quả để trẻ đếm
+          Container(
+            padding: EdgeInsets.all(padding * 0.6),
+            decoration: BoxDecoration(
+              color: Colors.green[50],
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.green[200]!, width: 2),
+            ),
+            child: Wrap(
+              spacing: spacing,
+              runSpacing: spacing,
+              alignment: WrapAlignment.center,
+              children: List.generate(
+                (currentQ.type == QuestionType.addition
+                    ? currentQ.num1 + currentQ.num2
+                    : currentQ.num1 - currentQ.num2).abs(),
                 (index) => LottieEmojiWidget(
                   lottiePath: randomEmoji,
                   size: adjustedEmojiSize,

@@ -10,7 +10,7 @@ class Level {
   final int minNumber;
   final int maxNumber;
   final bool includeHiddenNumber; // Tìm ẩn số
-  final bool withCarry; // Có nhớ (cho level 9)
+  final bool? withCarry; // null = không quan tâm, false = no carry, true = with carry
 
   Level({
     required this.id,
@@ -22,6 +22,6 @@ class Level {
     this.minNumber = 1,
     this.maxNumber = 10,
     this.includeHiddenNumber = false,
-    this.withCarry = false,
+    this.withCarry,  // null by default
   });
 }
