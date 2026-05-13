@@ -171,7 +171,7 @@ class _LoginScreenState extends State<LoginScreen>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            _buildTitle(size.width * 0.75), // ✅ To hơn, không có logo con mèo
+            _buildTitle(size.width * 0.75), 
             const SizedBox(height: 36),
             _buildFormCard(),
             const SizedBox(height: 20),

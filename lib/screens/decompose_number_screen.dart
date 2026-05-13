@@ -1,11 +1,13 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:confetti/confetti.dart';
 import '../models/level_model.dart';
 import '../services/audio_service.dart';
 import '../utils/screen_utils.dart';
 import '../utils/emoji_helper.dart';
 import '../widgets/lottie_emoji_widget.dart';
+import '../widgets/animated_check_button.dart';
 import 'result_screen.dart';
 
 class DecomposeNumberScreen extends StatefulWidget {
@@ -56,93 +58,33 @@ class _DecomposeNumberScreenState extends State<DecomposeNumberScreen> {
 
   List<DecomposeQuestion> _generateQuestions() {
     final List<DecomposeQuestion> qs = [];
-    
-    // Xác định loại level dựa trên ID
-    if (widget.level.id.contains('tens')) {
-      // Toán tách số hàng chục (10-20)
-      for (int i = 0; i < totalQuestions; i++) {
-        qs.add(_generateTensQuestion(i));
-      }
-    } else if (widget.level.id.contains('hundreds')) {
-      // Toán tách số hàng trăm (100-999)
-      for (int i = 0; i < totalQuestions; i++) {
-        qs.add(_generateHundredsQuestion(i));
-      }
+    for (int i = 0; i < totalQuestions; i++) {
+      qs.add(_generateQuestionFromLevel());
     }
-    
     return qs;
   }
 
-  DecomposeQuestion _generateTensQuestion(int questionIndex) {
+  DecomposeQuestion _generateQuestionFromLevel() {
     final random = Random();
-    
-    // Xác định range dựa trên level
-    int minTarget, maxTarget;
-    
-    if (widget.level.id.contains('_1')) {
-      // Level 1: 2-20 (bắt đầu từ 2 để tránh lỗi)
-      minTarget = 2;
-      maxTarget = 20;
-    } else if (widget.level.id.contains('_2')) {
-      // Level 2: 20-50
-      minTarget = 20;
-      maxTarget = 50;
-    } else {
-      // Level 3: 50-100
-      minTarget = 50;
-      maxTarget = 100;
-    }
-    
+    final minTarget = widget.level.minNumber < 2 ? 2 : widget.level.minNumber;
+    final maxTarget = widget.level.maxNumber;
+
     // Random target trong range
     final target = minTarget + random.nextInt(maxTarget - minTarget + 1);
-    
-    // Random part1 từ 1 đến target-1 (đảm bảo target >= 2)
-    final maxPart1 = target - 1;
-    final part1 = 1 + random.nextInt(maxPart1);
+
+    // Random part1 từ 1 đến target-1
+    final part1 = 1 + random.nextInt(target - 1);
     final part2 = target - part1;
-    
-    // Always hide part2 (right side)
-    final hiddenPos = 1;
-    final correctAnswer = part2;
-    
+
+    // Random ẩn part1 hoặc part2
+    final hiddenPos = random.nextBool() ? 0 : 1;
+    final correctAnswer = hiddenPos == 0 ? part1 : part2;
+
     final options = _generateOptions(correctAnswer, target);
-    
+
     return DecomposeQuestion(
       target: target,
       parts: [part1, part2],
-      hiddenPosition: hiddenPos,
-      correctAnswer: correctAnswer,
-      options: options,
-    );
-  }
-
-  DecomposeQuestion _generateHundredsQuestion(int questionIndex) {
-    final random = Random();
-    
-    // Random số từ 100-999
-    final hundreds = (1 + random.nextInt(9)) * 100; // 100, 200, ..., 900
-    final tens = random.nextInt(10) * 10; // 0, 10, 20, ..., 90
-    final ones = random.nextInt(10); // 0-9
-    final target = hundreds + tens + ones;
-    
-    // Xác định vị trí ẩn dựa trên level
-    int hiddenPos;
-    if (widget.level.id.contains('_1')) {
-      hiddenPos = 2; // Ẩn hàng đơn vị
-    } else if (widget.level.id.contains('_2')) {
-      hiddenPos = 1; // Ẩn hàng chục
-    } else if (widget.level.id.contains('_3')) {
-      hiddenPos = 0; // Ẩn hàng trăm
-    } else {
-      hiddenPos = questionIndex % 3; // Mix
-    }
-    
-    final correctAnswer = hiddenPos == 0 ? hundreds : (hiddenPos == 1 ? tens : ones);
-    final options = _generateOptions(correctAnswer, target);
-    
-    return DecomposeQuestion(
-      target: target,
-      parts: [hundreds, tens, ones],
       hiddenPosition: hiddenPos,
       correctAnswer: correctAnswer,
       options: options,
@@ -312,13 +254,143 @@ class _DecomposeNumberScreenState extends State<DecomposeNumberScreen> {
     );
   }
 
+  Future<bool> _askExitConfirmation() async {
+    final bool? result = await showGeneralDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      barrierLabel: 'Confirm exit',
+      transitionDuration: const Duration(milliseconds: 280),
+      pageBuilder: (context, animation, secondaryAnimation) {
+        return Align(
+          alignment: Alignment.center,
+          child: Material(
+            color: Colors.transparent,
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 24),
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFFFFF5E5), Color(0xFFFFE4E1)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(28),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.18),
+                    blurRadius: 18,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 76,
+                    height: 76,
+                    decoration: BoxDecoration(
+                      color: Colors.orange[100],
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Center(
+                      child: Text('❗', style: TextStyle(fontSize: 36)),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'Bạn có muốn thoát?',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF473F2D),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Tiến độ bài đang làm sẽ không được lưu.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: Colors.grey[700],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => Navigator.of(context).pop(false),
+                          style: OutlinedButton.styleFrom(
+                            side: BorderSide(color: Colors.grey[400]!),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                          ),
+                          child: const Text('Ở lại',
+                              style: TextStyle(
+                                color: Colors.black87,
+                                fontWeight: FontWeight.w600,
+                              )),
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: () => Navigator.of(context).pop(true),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.orange[700],
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                          ),
+                          child: const Text('Thoát',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700,
+                              )),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+      transitionBuilder: (context, animation, secondaryAnimation, child) {
+        return FadeTransition(
+          opacity: animation,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.9, end: 1).animate(
+              CurvedAnimation(parent: animation, curve: Curves.easeOutBack),
+            ),
+            child: child,
+          ),
+        );
+      },
+    );
+
+    return result ?? false;
+  }
+
+  Future<bool> _onWillPop() async {
+    return await _askExitConfirmation();
+  }
+
   @override
   Widget build(BuildContext context) {
     final screen = context.screen;
 
-    return Scaffold(
-      backgroundColor: Colors.grey[50],
-      body: Stack(
+    return WillPopScope(
+      onWillPop: _onWillPop,
+      child: Scaffold(
+        backgroundColor: Colors.grey[50],
+        body: Stack(
         children: [
           SafeArea(
             child: Padding(
@@ -349,7 +421,8 @@ class _DecomposeNumberScreenState extends State<DecomposeNumberScreen> {
           _buildConfetti(),
         ],
       ),
-    );
+    ),
+  );
   }
 
   Widget _buildHeader(ScreenUtils screen) {
@@ -361,7 +434,11 @@ class _DecomposeNumberScreenState extends State<DecomposeNumberScreen> {
           child: Row(
             children: [
               GestureDetector(
-                onTap: () => Navigator.pop(context),
+                onTap: () async {
+                  if (await _onWillPop()) {
+                    Navigator.pop(context);
+                  }
+                },
                 child: Container(
                   padding: EdgeInsets.all(screen.padding * 0.8),
                   decoration: BoxDecoration(
@@ -687,7 +764,9 @@ class _DecomposeNumberScreenState extends State<DecomposeNumberScreen> {
       spacing: screen.padding * 0.8,
       runSpacing: screen.padding * 0.8,
       alignment: WrapAlignment.center,
-      children: currentQ.options.map((option) {
+      children: currentQ.options.asMap().entries.map((entry) {
+        int index = entry.key;
+        int option = entry.value;
         bool isSelected = selectedAnswer == option;
         return InkWell(
           onTap: () async {
@@ -719,38 +798,25 @@ class _DecomposeNumberScreenState extends State<DecomposeNumberScreen> {
               ),
             ),
           ),
-        );
+        ).animate().scale(
+              begin: const Offset(0.5, 0.5),
+              end: const Offset(1, 1),
+              duration: 300.ms,
+              delay: (index * 60).ms,
+              curve: Curves.elasticOut,
+            );
       }).toList(),
     );
   }
 
   Widget _buildCheckButton(ScreenUtils screen) {
-    return InkWell(
+    return AnimatedCheckButton(
       onTap: checkAnswer,
-      borderRadius: BorderRadius.circular(30),
-      child: Ink(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Colors.pink[300]!, Colors.orange[300]!],
-          ),
-          borderRadius: BorderRadius.circular(30),
-        ),
-        child: Container(
-          width: double.infinity,
-          padding: EdgeInsets.symmetric(vertical: screen.padding * 1.2),
-          child: Center(
-            child: Text(
-              'CHECK! ✓',
-              style: TextStyle(
-                fontSize: screen.bodyFontSize * 1.2,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+      fontSize: screen.bodyFontSize * 1.2,
+      verticalPadding: screen.padding * 1.2,
+    ).animate()
+      .slideY(begin: 0.3, end: 0, duration: 400.ms, curve: Curves.easeOut)
+      .fadeIn(duration: 400.ms);
   }
 
   Widget _buildConfetti() {

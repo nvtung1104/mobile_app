@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:confetti/confetti.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import '../models/level_model.dart';
 import '../models/question_model.dart';
 import '../services/question_generator.dart';
 import '../services/audio_service.dart';
 import '../utils/emoji_helper.dart';
 import '../widgets/lottie_emoji_widget.dart';
+import '../widgets/animated_check_button.dart';
 import 'result_screen.dart';
 
 class QuizScreen extends StatefulWidget {
@@ -285,6 +287,134 @@ class _QuizScreenState extends State<QuizScreen> {
     );
   }
 
+  Future<bool> _askExitConfirmation() async {
+    final bool? shouldExit = await showGeneralDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      barrierLabel: 'Confirm exit',
+      transitionDuration: const Duration(milliseconds: 280),
+      pageBuilder: (context, animation, secondaryAnimation) {
+        return Align(
+          alignment: Alignment.center,
+          child: Material(
+            color: Colors.transparent,
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 24),
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFFE8F4FF), Color(0xFFFDECEA)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(28),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.18),
+                    blurRadius: 18,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 76,
+                    height: 76,
+                    decoration: BoxDecoration(
+                      color: Colors.blue[100],
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Center(
+                      child: Text('❗', style: TextStyle(fontSize: 36)),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'Bạn có muốn thoát?',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF473F2D),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Tiến độ bài đang làm sẽ không được lưu.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: Colors.grey[700],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => Navigator.of(context).pop(false),
+                          style: OutlinedButton.styleFrom(
+                            side: BorderSide(color: Colors.grey[400]!),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                          ),
+                          child: const Text('Ở lại',
+                              style: TextStyle(
+                                color: Colors.black87,
+                                fontWeight: FontWeight.w600,
+                              )),
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: () => Navigator.of(context).pop(true),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.orange[700],
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                          ),
+                          child: const Text('Thoát',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700,
+                              )),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+      transitionBuilder: (context, animation, secondaryAnimation, child) {
+        return FadeTransition(
+          opacity: animation,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.9, end: 1).animate(
+              CurvedAnimation(parent: animation, curve: Curves.easeOutBack),
+            ),
+            child: child,
+          ),
+        );
+      },
+    );
+
+    return shouldExit ?? false;
+  }
+
+  Future<bool> _onWillPop() async {
+    return await _askExitConfirmation();
+  }
+
   void _navigateToResult() {
     Navigator.push(
       context,
@@ -312,9 +442,11 @@ class _QuizScreenState extends State<QuizScreen> {
         ? (size.height * 0.045).clamp(18.0, 24.0)
         : (size.width * 0.05).clamp(20.0, 28.0);
     
-    return Scaffold(
-      backgroundColor: Colors.grey[50],
-      body: Stack(
+    return WillPopScope(
+      onWillPop: _onWillPop,
+      child: Scaffold(
+        backgroundColor: Colors.grey[50],
+        body: Stack(
         children: [
           SafeArea(
             child: Padding(
@@ -330,7 +462,11 @@ class _QuizScreenState extends State<QuizScreen> {
                         child: Row(
                           children: [
                             GestureDetector(
-                              onTap: () => Navigator.pop(context),
+                              onTap: () async {
+                                if (await _onWillPop()) {
+                                  Navigator.pop(context);
+                                }
+                              },
                               child: Container(
                                 padding: EdgeInsets.all(padding * 0.8),
                                 decoration: BoxDecoration(
@@ -479,43 +615,41 @@ class _QuizScreenState extends State<QuizScreen> {
                               ),
                             ),
                           ),
+                        )
+                        // ✅ Bounce khi được chọn
+                        .animate(target: isSelected ? 1 : 0)
+                        .scale(
+                          begin: const Offset(1, 1),
+                          end: const Offset(1.15, 1.15),
+                          duration: 150.ms,
+                          curve: Curves.easeOut,
                         ),
+                      )
+                      // ✅ Stagger: mỗi button xuất hiện lần lượt
+                      .animate()
+                      .scale(
+                        begin: const Offset(0.5, 0.5),
+                        end: const Offset(1, 1),
+                        duration: 300.ms,
+                        delay: (currentQ.options.indexOf(option) * 60).ms,
+                        curve: Curves.elasticOut,
                       );
                     }).toList(),
                   ),
                   SizedBox(height: isLandscape ? padding * 0.8 : padding * 1.5),
                   
-                  // Check button
-                  InkWell(
+                  // Check button với animation
+                  AnimatedCheckButton(
                     onTap: checkAnswer,
-                    borderRadius: BorderRadius.circular(isLandscape ? 20 : 30),
-                    child: Ink(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [Colors.pink[300]!, Colors.orange[300]!],
-                        ),
-                        borderRadius: BorderRadius.circular(isLandscape ? 20 : 30),
-                      ),
-                      child: Container(
-                        width: double.infinity,
-                        padding: EdgeInsets.symmetric(
-                          vertical: isLandscape ? padding * 0.8 : padding * 1.2,
-                        ),
-                        child: Center(
-                          child: Text(
-                            'CHECK! ✓',
-                            style: TextStyle(
-                              fontSize: isLandscape
-                                  ? (size.height * 0.045).clamp(16.0, 22.0)
-                                  : (size.width * 0.05).clamp(20.0, 28.0),
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+                    fontSize: isLandscape
+                        ? (size.height * 0.045).clamp(16.0, 22.0)
+                        : (size.width * 0.05).clamp(20.0, 28.0),
+                    verticalPadding: isLandscape ? padding * 0.8 : padding * 1.2,
+                    borderRadius: isLandscape ? 20 : 30,
+                  )
+                  .animate()
+                  .slideY(begin: 0.3, end: 0, duration: 400.ms, curve: Curves.easeOut)
+                  .fadeIn(duration: 400.ms),
                 ],
               ),
             ),
@@ -543,7 +677,8 @@ class _QuizScreenState extends State<QuizScreen> {
           ),
         ],
       ),
-    );
+    ),
+  );
   }
 
   Widget _buildQuestionContent(bool isLandscape, double padding) {

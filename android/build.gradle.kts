@@ -2,6 +2,16 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        // ✅ Required for ffmpeg_kit_flutter native libraries
+        maven {
+            url = uri("https://oss.sonatype.org/content/repositories/snapshots")
+        }
+        maven {
+            url = uri("https://jitpack.io")
+        }
+        maven {
+            url = uri("https://storage.googleapis.com/download.flutter.io")
+        }
     }
 }
 
