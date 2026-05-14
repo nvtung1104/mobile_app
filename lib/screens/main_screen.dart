@@ -84,62 +84,53 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   Widget _buildBottomNavigationBar() {
-    final orientation = MediaQuery.of(context).orientation;
-    final isLandscape = orientation == Orientation.landscape;
-
     return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Colors.white.withValues(alpha: 0.95), Colors.white],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
-            blurRadius: 10,
-            offset: const Offset(0, -2),
-          ),
-        ],
-      ),
-      child: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: 20,
-            vertical: isLandscape ? 4 : 10,
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildNavItem(
-                icon: Icons.home_rounded,
-                label: 'Home',
-                isSelected: _currentIndex == 0,
-                isLandscape: isLandscape,
-                onTap: () => _onTabTap(0),
+      color: Colors.white,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 20, left: 20, right: 20),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(28),
+          clipBehavior: Clip.antiAlias,
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(28),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.08),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  _buildNavItem(
+                    icon: Icons.home_rounded,
+                    isSelected: _currentIndex == 0,
+                    onTap: () => _onTabTap(0),
+                  ),
+                  _buildNavItem(
+                    icon: Icons.history_rounded,
+                    isSelected: _currentIndex == 1,
+                    onTap: () => _onTabTap(1),
+                  ),
+                  _buildNavItem(
+                    icon: Icons.leaderboard_rounded,
+                    isSelected: _currentIndex == 2,
+                    onTap: () => _onTabTap(2),
+                  ),
+                  _buildNavItem(
+                    icon: Icons.settings_rounded,
+                    isSelected: _currentIndex == 3,
+                    onTap: () => _onTabTap(3),
+                  ),
+                ],
               ),
-              _buildNavItem(
-                icon: Icons.history_rounded,
-                label: 'History',
-                isSelected: _currentIndex == 1,
-                isLandscape: isLandscape,
-                onTap: () => _onTabTap(1),
-              ),
-              _buildNavItem(
-                icon: Icons.leaderboard_rounded,
-                label: 'Ranking',
-                isSelected: _currentIndex == 2,
-                isLandscape: isLandscape,
-                onTap: () => _onTabTap(2),
-              ),
-              _buildNavItem(
-                icon: Icons.settings_rounded,
-                label: 'Settings',
-                isSelected: _currentIndex == 3,
-                isLandscape: isLandscape,
-                onTap: () => _onTabTap(3),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -148,9 +139,7 @@ class _MainScreenState extends State<MainScreen> {
 
   Widget _buildNavItem({
     required IconData icon,
-    required String label,
     required bool isSelected,
-    required bool isLandscape,
     required VoidCallback onTap,
   }) {
     return GestureDetector(
@@ -158,40 +147,30 @@ class _MainScreenState extends State<MainScreen> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         curve: Curves.easeInOut,
-        padding: EdgeInsets.symmetric(
-          horizontal: isLandscape ? 12 : 20,
-          vertical: isLandscape ? 4 : 8,
-        ),
+        width: 50,
+        height: 50,
         decoration: BoxDecoration(
-          color: isSelected ? Colors.blue[50] : Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AnimatedScale(
-              scale: isSelected ? 1.1 : 1.0,
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeInOut,
-              child: Icon(
-                icon,
-                color: isSelected ? Colors.blue[600] : Colors.grey[600],
-                size: isLandscape ? 24 : 28,
+          color: isSelected ? Colors.blue[700] : Colors.transparent,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            if (isSelected)
+              BoxShadow(
+                color: Colors.blue.withOpacity(0.25),
+                blurRadius: 12,
+                offset: const Offset(0, 3),
               ),
-            ),
-            SizedBox(height: isLandscape ? 2 : 4),
-            AnimatedDefaultTextStyle(
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeInOut,
-              style: TextStyle(
-                fontSize: isLandscape ? 10 : 12,
-                fontWeight:
-                    isSelected ? FontWeight.bold : FontWeight.normal,
-                color: isSelected ? Colors.blue[600] : Colors.grey[600],
-              ),
-              child: Text(label),
-            ),
           ],
+        ),
+        child: Center(
+          child: AnimatedScale(
+            scale: isSelected ? 1.1 : 1.0,
+            duration: const Duration(milliseconds: 200),
+            child: Icon(
+              icon,
+              color: isSelected ? Colors.white : Colors.grey[600],
+              size: 26,
+            ),
+          ),
         ),
       ),
     );
