@@ -59,9 +59,7 @@ class _SplashScreenState extends State<SplashScreen>
     _controller.forward().then((_) async {
       if (!mounted) return;
 
-      // ✅ TEST MODE: vào thẳng MainScreen, bỏ comment khi có API thật
-      // final isLoggedIn = await AuthService.isLoggedIn();
-      const isLoggedIn = true;
+      final isLoggedIn = await AuthService.isLoggedIn();
 
       Navigator.of(context).pushReplacement(
         PageRouteBuilder(

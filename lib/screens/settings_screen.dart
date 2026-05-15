@@ -162,12 +162,15 @@ class _SettingsScreenContentState extends State<SettingsScreenContent> {
                         return;
                       }
                       setDialogState(() => isLoading = true);
-                      // TODO: Gọi API đổi mật khẩu khi có
-                      await Future.delayed(const Duration(milliseconds: 800));
+                      final result = await AuthService.changePassword(
+                        currentPassword: oldPassCtrl.text,
+                        newPassword: newPassCtrl.text,
+                        newPasswordConfirmation: confirmPassCtrl.text,
+                      );
                       if (ctx.mounted) Navigator.pop(ctx);
                       if (mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          _snackBar('Đổi mật khẩu thành công'),
+                          _snackBar(result.message, isError: !result.isSuccess),
                         );
                       }
                     },
@@ -212,14 +215,16 @@ class _SettingsScreenContentState extends State<SettingsScreenContent> {
           ),
           ElevatedButton(
             onPressed: () async {
+              // Capture navigator BEFORE any await to avoid context-after-async-gap
+              final navigator = Navigator.of(context);
               Navigator.pop(ctx);
-              await AuthService.logout();
-              if (mounted) {
-                Navigator.of(context).pushAndRemoveUntil(
-                  MaterialPageRoute(builder: (_) => const LoginScreen()),
-                  (route) => false,
-                );
-              }
+              try {
+                await AuthService.logout();
+              } catch (_) {}
+              navigator.pushAndRemoveUntil(
+                MaterialPageRoute(builder: (_) => const LoginScreen()),
+                (route) => false,
+              );
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red[400],

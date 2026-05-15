@@ -4,8 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 class AuthService {
-  // ✅ Thay bằng URL API của bạn
-  static const String baseUrl = 'https://your-api.com/api';
+  static const String baseUrl = 'http://littlecat.test/api/v1';
 
   static const _storage = FlutterSecureStorage();
   static const _tokenKey = 'auth_token';
@@ -14,6 +13,12 @@ class AuthService {
   static final GoogleSignIn _googleSignIn = GoogleSignIn(
     scopes: ['email', 'profile'],
   );
+
+  static const Map<String, String> _baseHeaders = {
+    'Content-Type': 'application/json',
+    'Accept': 'application/json',
+    'X-Requested-With': 'XMLHttpRequest',
+  };
 
   // ─── Token Management ───────────────────────────────────────────────────────
 
@@ -54,21 +59,28 @@ class AuthService {
     try {
       final response = await http.post(
         Uri.parse('$baseUrl/auth/login'),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-        body: jsonEncode({'email': email, 'password': password}),
+        headers: _baseHeaders,
+        body: jsonEncode({
+          'email': email,
+          'password': password,
+          'device_name': 'Flutter App',
+        }),
       ).timeout(const Duration(seconds: 15));
 
       final data = jsonDecode(response.body);
 
       if (response.statusCode == 200) {
-        final token = data['token'] ?? data['access_token'] ?? '';
-        final user = data['user'] ?? data['data'] ?? {};
-        await saveToken(token);
-        await saveUser(user);
-        return AuthResult.success(message: 'Đăng nhập thành công');
+        final payload = data['data'] ?? data;
+        final token = payload['token'] ?? payload['access_token'] ?? '';
+        final user = payload['user'] ?? {};
+        await saveToken(token.toString());
+        await saveUser(user is Map ? Map<String, dynamic>.from(user) : {});
+        return AuthResult.success(message: data['message'] ?? 'Đăng nhập thành công');
+      } else if (response.statusCode == 401) {
+        await clearSession();
+        return AuthResult.failure(message: data['message'] ?? 'Email hoặc mật khẩu không đúng');
       } else {
-        final message = data['message'] ?? data['error'] ?? 'Đăng nhập thất bại';
-        return AuthResult.failure(message: message);
+        return AuthResult.failure(message: _extractMessage(data));
       }
     } catch (e) {
       return AuthResult.failure(message: 'Không thể kết nối server. Kiểm tra mạng!');
@@ -86,28 +98,71 @@ class AuthService {
     try {
       final response = await http.post(
         Uri.parse('$baseUrl/auth/register'),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+        headers: _baseHeaders,
         body: jsonEncode({
           'name': name,
           'email': email,
           'password': password,
           'password_confirmation': confirmPassword,
+          'type': 1,
+          'device_name': 'Flutter App',
         }),
       ).timeout(const Duration(seconds: 15));
 
       final data = jsonDecode(response.body);
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        final token = data['token'] ?? data['access_token'] ?? '';
-        final user = data['user'] ?? data['data'] ?? {};
-        if (token.isNotEmpty) {
-          await saveToken(token);
-          await saveUser(user);
+        final payload = data['data'] ?? data;
+        final token = payload['token'] ?? payload['access_token'] ?? '';
+        final user = payload['user'] ?? {};
+        if (token.toString().isNotEmpty) {
+          await saveToken(token.toString());
+          await saveUser(user is Map ? Map<String, dynamic>.from(user) : {});
         }
-        return AuthResult.success(message: 'Đăng ký thành công');
+        return AuthResult.success(message: data['message'] ?? 'Đăng ký thành công');
       } else {
-        final message = data['message'] ?? data['error'] ?? 'Đăng ký thất bại';
-        return AuthResult.failure(message: message);
+        return AuthResult.failure(message: _extractMessage(data));
+      }
+    } catch (e) {
+      return AuthResult.failure(message: 'Không thể kết nối server. Kiểm tra mạng!');
+    }
+  }
+
+  // ─── Change Password ─────────────────────────────────────────────────────────
+
+  static Future<AuthResult> changePassword({
+    required String currentPassword,
+    required String newPassword,
+    required String newPasswordConfirmation,
+  }) async {
+    try {
+      final token = await getToken();
+      if (token == null || token.isEmpty) {
+        return AuthResult.failure(message: 'Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.');
+      }
+
+      final response = await http.post(
+        Uri.parse('$baseUrl/auth/change-password'),
+        headers: {
+          ..._baseHeaders,
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode({
+          'current_password': currentPassword,
+          'new_password': newPassword,
+          'new_password_confirmation': newPasswordConfirmation,
+        }),
+      ).timeout(const Duration(seconds: 15));
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        return AuthResult.success(message: data['message'] ?? 'Đổi mật khẩu thành công');
+      } else if (response.statusCode == 401) {
+        await clearSession();
+        return AuthResult.failure(message: 'Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.');
+      } else {
+        return AuthResult.failure(message: _extractMessage(data));
       }
     } catch (e) {
       return AuthResult.failure(message: 'Không thể kết nối server. Kiểm tra mạng!');
@@ -126,21 +181,21 @@ class AuthService {
       final googleAuth = await googleUser.authentication;
       final idToken = googleAuth.idToken;
 
-      // Gửi idToken lên backend để xác thực
       final response = await http.post(
         Uri.parse('$baseUrl/auth/google'),
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+        headers: _baseHeaders,
         body: jsonEncode({'id_token': idToken}),
       ).timeout(const Duration(seconds: 15));
 
       final data = jsonDecode(response.body);
 
       if (response.statusCode == 200) {
-        final token = data['token'] ?? data['access_token'] ?? '';
-        final user = data['user'] ?? data['data'] ?? {};
-        await saveToken(token);
-        await saveUser(user);
-        return AuthResult.success(message: 'Đăng nhập Google thành công');
+        final payload = data['data'] ?? data;
+        final token = payload['token'] ?? payload['access_token'] ?? '';
+        final user = payload['user'] ?? {};
+        await saveToken(token.toString());
+        await saveUser(user is Map ? Map<String, dynamic>.from(user) : {});
+        return AuthResult.success(message: data['message'] ?? 'Đăng nhập Google thành công');
       } else {
         return AuthResult.failure(message: data['message'] ?? 'Đăng nhập Google thất bại');
       }
@@ -149,26 +204,65 @@ class AuthService {
     }
   }
 
-  // ─── Facebook Sign In ────────────────────────────────────────────────────────
-  // Đã xóa Facebook login
-
   // ─── Logout ─────────────────────────────────────────────────────────────────
 
   static Future<void> logout() async {
     try {
       final token = await getToken();
-      if (token != null) {
+      if (token != null && token.isNotEmpty) {
         await http.post(
           Uri.parse('$baseUrl/auth/logout'),
           headers: {
+            ..._baseHeaders,
             'Authorization': 'Bearer $token',
-            'Accept': 'application/json',
           },
         ).timeout(const Duration(seconds: 10));
       }
     } catch (_) {}
-    await clearSession();
-    await _googleSignIn.signOut();
+    try {
+      await clearSession();
+    } catch (_) {}
+    try {
+      await _googleSignIn.signOut();
+    } catch (_) {}
+  }
+
+  // ─── Token Verification ──────────────────────────────────────────────────────
+
+  /// Returns false (and clears session) if token is revoked or expired (401).
+  static Future<bool> verifyToken() async {
+    try {
+      final token = await getToken();
+      if (token == null || token.isEmpty) return false;
+
+      final response = await http.get(
+        Uri.parse('$baseUrl/auth/me'),
+        headers: {
+          ..._baseHeaders,
+          'Authorization': 'Bearer $token',
+        },
+      ).timeout(const Duration(seconds: 8));
+
+      if (response.statusCode == 401) {
+        await clearSession();
+        return false;
+      }
+      return response.statusCode == 200;
+    } catch (_) {
+      return true; // network error → assume still logged in, don't force logout
+    }
+  }
+
+  // ─── Helpers ─────────────────────────────────────────────────────────────────
+
+  static String _extractMessage(Map<String, dynamic> data) {
+    if (data['message'] != null) return data['message'].toString();
+    if (data['errors'] != null) {
+      final errors = data['errors'] as Map<String, dynamic>;
+      final first = errors.values.first;
+      return first is List ? first.first.toString() : first.toString();
+    }
+    return 'Có lỗi xảy ra. Vui lòng thử lại.';
   }
 }
 
