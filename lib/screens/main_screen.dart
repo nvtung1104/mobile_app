@@ -3,6 +3,7 @@ import 'level_screen.dart';
 import 'history_screen.dart';
 import 'settings_screen.dart';
 import 'leaderboard_screen.dart';
+import 'courses_screen.dart';
 import 'login_screen.dart';
 import '../services/auth_service.dart';
 
@@ -72,7 +73,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         physics: const NeverScrollableScrollPhysics(),
         // Giữ state tất cả tabs
         children: [
-          LevelScreenContent(
+          const LevelScreenContent(
             onScrollChanged: (isScrollingDown) {
               if (_currentIndex == 0) {
                 setState(() => _hideBottomNav = isScrollingDown);
@@ -81,6 +82,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
           ),
           const HistoryScreenContent(),
           const LeaderboardScreenContent(),
+          const CoursesScreen(),
           const SettingsScreenContent(),
         ],
       ),
@@ -145,9 +147,14 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                     onTap: () => _onTabTap(2),
                   ),
                   _buildNavItem(
-                    icon: Icons.settings_rounded,
+                    icon: Icons.menu_book_rounded,
                     isSelected: _currentIndex == 3,
                     onTap: () => _onTabTap(3),
+                  ),
+                  _buildNavItem(
+                    icon: Icons.settings_rounded,
+                    isSelected: _currentIndex == 4,
+                    onTap: () => _onTabTap(4),
                   ),
                 ],
               ),

@@ -4,6 +4,7 @@ enum TopicTab {
   decompose,     // Toán Tách Số
   compose,       // Toán Gộp Số
   dubbing,       // Lồng tiếng
+  courses,       // Courses LittleFox
 }
 
 extension TopicTabExtension on TopicTab {
@@ -19,6 +20,8 @@ extension TopicTabExtension on TopicTab {
         return 'Toán Gộp Số';
       case TopicTab.dubbing:
         return 'Lồng tiếng';
+      case TopicTab.courses:
+        return 'COURSES';
     }
   }
 }
